@@ -19,8 +19,8 @@ started is noted as a baseline, not blamed on you.
 
 Each round:
 
-1. Pick the red checks. Fix them yourself, or with the crew for larger pieces (`mokus:clamp`,
-   `mokus:zapper`, `mokus:prodder`, `mokus:glaze`).
+1. Pick the red checks. Fix them yourself, or with the crew for larger pieces (Clamp, Zapper,
+   Prodder, Glaze), each on the engine `/mokus` describes.
 2. Rerun **every** check, not just the ones you touched.
 3. When all checks are green, send the diff to `mokus:pincer` (and `mokus:bulwark` for trust
    boundaries). Each blocker it finds becomes a new red check.

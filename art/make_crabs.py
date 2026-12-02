@@ -14,13 +14,13 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CW, CH = 30, 16        # card size, in pixels
 OX, OY = 6, 9          # where the body's top-left sits on the card
 
-# X body, E eye, D underside. The same body for every crab.
+# X body, L lit top, D shade, S deep shade, E eye. Light comes from the top left. Same body for every crab.
 BODY = [
-    "...XXXXXXXXXXXX...",
-    "...XXEXXXXXXEXX...",
-    ".XXXXXXXXXXXXXXXX.",
-    "...DDDDDDDDDDDD...",
-    "....D.D....D.D....",
+    "...XLLLLLLLLLLD...",
+    "...XXEXXXXXXEXD...",
+    ".LXXXXXXXXXXXXXDD.",
+    "...DDDDDDDDDDDS...",
+    "....S.S....S.S....",
 ]
 
 GEAR = {
@@ -222,23 +222,36 @@ CREW = [
 ]
 
 
-def crab_pixels(crab, scene=True):
-    """{(x, y): colour} for one card; scene=False gives the crab alone on a transparent ground."""
+SPARK = {GEAR["c"], GEAR["e"]}
+EYES = [(OX + 5, OY + 1), (OX + 12, OY + 1)]
+STYLE = ("<style>.bob{animation:bob 1.8s steps(1) infinite}"
+         "@keyframes bob{0%,50%{transform:translateY(0)}50.01%,100%{transform:translateY(-1px)}}"
+         ".lid{opacity:0;animation:blink 5s steps(1) infinite}"
+         "@keyframes blink{0%,93%{opacity:0}94%,97%{opacity:1}98%,100%{opacity:0}}"
+         ".spark{animation:spark 1.1s steps(1) infinite}@keyframes spark{0%,49%{opacity:1}50%,100%{opacity:.35}}"
+         "@media (prefers-reduced-motion:reduce){.bob,.lid,.spark{animation:none}}</style>")
+
+
+def layers(crab, scene=True):
+    """The pieces of one crab: back (scene, floor, shadow), crab (body and gear), lids (for blinking)
+    and spark (glowing gear pixels that flicker). Each is {(x, y): colour}."""
     base = crab["hue"]
-    pal = {"X": base, "D": shade(base, -0.14), "E": GEAR["k"]}
-    px = {}
+    pal = {"X": base, "L": shade(base, +0.13), "D": shade(base, -0.12), "S": shade(base, -0.22), "E": GEAR["k"]}
+    back, px = {}, {}
     if scene:
-        bg, line, floor = tone(base, 0.09), tone(base, 0.16), tone(base, 0.22)
-        for x in range(CW):
+        for x in range(CW):                                       # dusk gradient, lit in the middle
             for y in range(CH):
-                px[(x, y)] = bg
-        crab["scene"](px, line, shade(crab["accent"], -0.12, -0.2))
+                lit = 0.035 if 4 <= x <= 25 and 4 <= y <= 13 else 0
+                back[(x, y)] = tone(base, 0.06 + 0.005 * y + lit)
+        crab["scene"](back, tone(base, 0.17), shade(crab["accent"], -0.12, -0.2))
         for x in range(CW):
-            for y in (14, 15):
-                px[(x, y)] = floor
+            back[(x, 14)] = tone(base, 0.27)
+            back[(x, 15)] = tone(base, 0.19)
+    for x in range(OX + 2, OX + 16):                              # contact shadow
+        back[(x, OY + 5)] = tone(base, 0.11) if scene else "#00000066"
     put(px, OX, OY, BODY, pal)
     seed = sum(map(ord, crab["id"]))
-    for i in range(2):                                   # mutant spots
+    for i in range(2):                                            # mutant glow spots
         px[(OX + 4 + (seed * (i + 3)) % 10, OY + (i % 2) * 2)] = shade(base, +0.25)
     for m in crab.get("mutate", []):
         if m == "spikes":
@@ -248,11 +261,20 @@ def crab_pixels(crab, scene=True):
             px[(15, OY + 4)] = GEAR["e"]
             px[(15, OY + 5)] = GEAR["e"]
         if m == "glow-eyes":
-            px[(OX + 5, OY + 1)] = GEAR["c"]
-            px[(OX + 12, OY + 1)] = GEAR["c"]
+            for e in EYES:
+                px[e] = GEAR["c"]
     for x, y, rows in crab["patches"]:
         put(px, x, y, rows, pal)
-    return px
+    spark = {k: v for k, v in px.items() if v in SPARK}
+    crab_px = {k: v for k, v in px.items() if k not in spark}
+    lids = {e: pal["X"] for e in EYES if crab_px.get(e) == GEAR["k"]}
+    return {"back": back, "crab": crab_px, "lids": lids, "spark": spark}
+
+
+def crab_pixels(crab, scene=True):
+    """All layers flattened, for previews."""
+    lay = layers(crab, scene)
+    return {**lay["back"], **lay["crab"], **lay["spark"]}
 
 
 def rects(px, scale=1, dx=0, dy=0):
@@ -273,11 +295,19 @@ def rects(px, scale=1, dx=0, dy=0):
     return "".join(out)
 
 
-def card_svg(crab):
+def animated(lay, delay):
+    """The crab, bobbing, blinking and sparking, with its own phase so a crew never moves in step."""
+    d = f'style="animation-delay:{delay:.2f}s"'
+    return (f'<g class="bob" {d}>{rects(lay["crab"])}<g class="lid" {d}>{rects(lay["lids"])}</g>'
+            f'<g class="spark" {d}>{rects(lay["spark"])}</g></g>')
+
+
+def card_svg(crab, n):
+    lay = layers(crab)
     return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {CW} {CH}" width="{CW * 8}" height="{CH * 8}" '
             f'shape-rendering="crispEdges" role="img" aria-label="{crab["name"]}, the {crab["role"].lower()} '
-            f'crab, with {crab["gear"]} in {crab["niche"]}"><title>{crab["name"]} - {crab["role"]}</title>'
-            f'{rects(crab_pixels(crab))}</svg>\n')
+            f'crab, with {crab["gear"]} in {crab["niche"]}"><title>{crab["name"]} - {crab["role"]}</title>{STYLE}'
+            f'{rects(lay["back"])}{animated(lay, -0.37 * n)}</svg>\n')
 
 
 def banner_svg():
@@ -285,12 +315,18 @@ def banner_svg():
     mono = "ui-monospace,SFMono-Regular,Menlo,Consolas,monospace"
     p = [f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {bw} {bh}" width="{bw}" height="{bh}" '
          f'shape-rendering="crispEdges" role="img" aria-label="Mokus and the mutant crab crew: eleven green pixel crabs">',
-         '<title>Mokus and the mutant crab crew</title>',
-         '<defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#03110a"/>'
-         '<stop offset="1" stop-color="#0b2a18"/></linearGradient><radialGradient id="glow" cx="0.5" cy="0.5" r="0.5">'
-         '<stop offset="0" stop-color="#34d399" stop-opacity="0.4"/><stop offset="1" stop-color="#34d399" '
+         '<title>Mokus and the mutant crab crew</title>', STYLE,
+         '<defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#020c07"/>'
+         '<stop offset="0.7" stop-color="#0a2716"/><stop offset="1" stop-color="#0f3a21"/></linearGradient>'
+         '<radialGradient id="glow" cx="0.5" cy="0.5" r="0.5">'
+         '<stop offset="0" stop-color="#34d399" stop-opacity="0.45"/><stop offset="1" stop-color="#34d399" '
          'stop-opacity="0"/></radialGradient></defs>',
          f'<rect width="{bw}" height="{bh}" fill="url(#sky)"/>']
+    for i in range(18):                                   # far kelp, for depth
+        x, h = 20 + (i * 71) % (bw - 40), 60 + (i * 37) % 120
+        for k in range(0, h, 12):
+            p.append(f'<rect x="{x + (6 if (k // 12) % 2 else 0)}" y="{ground - 58 - k}" width="6" height="12" '
+                     f'fill="#0d3a22" opacity="0.8"/>')
     for i in range(34):                                   # rising bubbles
         x, y, s = (i * 137) % bw, 40 + (i * 71) % 240, 5 + (i % 3) * 5
         p.append(f'<rect x="{x}" y="{y}" width="{s}" height="{s}" fill="#34d399" opacity="{0.1 + (i % 4) * 0.06:.2f}">'
@@ -299,7 +335,7 @@ def banner_svg():
     for x in range(0, bw, 20):
         p.append(f'<rect x="{x}" y="{ground}" width="20" height="{(10 + (x * 7) % 22) if (x // 20) % 3 else 6}" fill="#1f7a45"/>')
     p.append(f'<rect x="0" y="{ground}" width="{bw}" height="5" fill="#4ade80"/>')
-    p.append('<ellipse cx="640" cy="250" rx="280" ry="170" fill="url(#glow)"/>')
+    p.append('<ellipse cx="640" cy="250" rx="300" ry="180" fill="url(#glow)"/>')
     p.append(f'<text x="640" y="68" text-anchor="middle" font-family="{mono}" font-size="58" font-weight="800" '
              'letter-spacing="12" fill="#a7f3d0">MOKUS</text>')
     p.append(f'<text x="640" y="102" text-anchor="middle" font-family="{mono}" font-size="17" letter-spacing="4" '
@@ -307,22 +343,24 @@ def banner_svg():
     for x0 in (60, 880):                                  # a back ledge for the rear tier
         p.append(f'<rect x="{x0}" y="{ground - 58}" width="340" height="58" fill="#0c3320"/>'
                  f'<rect x="{x0}" y="{ground - 58}" width="340" height="4" fill="#2f9e5c"/>')
-    # Two tiers each side: two in the back, three in front, Mokus big in the middle.
     c = {k["id"]: k for k in CREW}
-    tiers = [  # (ids, pixel size, x of first card, step, lift)
+    tiers = [  # ids, pixel size, x of first crab, step, lift, mirrored
         (["periscope", "plotter"], 5, 110, 150, 58, False),
         (["quill", "snip"], 5, 110, 150, 58, True),
         (["clamp", "zapper", "prodder"], 6, 18, 150, 0, False),
         (["glaze", "bulwark", "pincer"], 6, 18, 150, 0, True),
+        (["mokus"], 12, 640 - CW * 6, 0, -12, False),
     ]
+    n = 0
     for ids, s, x0, step, lift, right in tiers:
         for j, cid in enumerate(ids):
             x = x0 + j * step
             if right:
                 x = bw - x - CW * s
-            p.append(rects(crab_pixels(c[cid], scene=False), s, x, ground - (OY + 5) * s - lift))
-    big = 12
-    p.append(rects(crab_pixels(CREW[0], scene=False), big, 640 - CW * big // 2, ground - (OY + 5) * big + big))
+            lay = layers(c[cid], scene=False)
+            p.append(f'<g transform="translate({x} {ground - (OY + 5) * s - lift}) scale({s})">'
+                     f'{rects(lay["back"])}{animated(lay, -0.29 * n)}</g>')
+            n += 1
     p.append('</svg>\n')
     return "".join(p)
 
@@ -330,9 +368,9 @@ def banner_svg():
 def main():
     out = os.path.join(ROOT, "assets", "crabs")
     os.makedirs(out, exist_ok=True)
-    for c in CREW:
+    for n, c in enumerate(CREW):
         with open(os.path.join(out, c["id"] + ".svg"), "w") as f:
-            f.write(card_svg(c))
+            f.write(card_svg(c, n))
     with open(os.path.join(ROOT, "assets", "banner.svg"), "w") as f:
         f.write(banner_svg())
     if "--png" in sys.argv:

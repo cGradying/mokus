@@ -20,9 +20,11 @@
 One long Claude session that scouts, plans, builds, tests and reviews fills its own context and starts
 grading its own homework. Mokus splits the work the way a good team does:
 
-- **Specialists.** Every crab is a Claude Code subagent with one focus, its own instructions and a
-  model sized to the job (Opus plans, Sonnet builds, Haiku scouts and writes).
-- **Fresh eyes.** Reviewers never wrote the code they review.
+- **Specialists.** Every crab has one focus, its own instructions and a model sized to the job.
+- **Any model.** Each crab runs on the engine you pick: Opus, Sonnet, Haiku, or another model family
+  through [agy](#engines-run-any-crab-on-any-model), Codex or the Gemini CLI.
+- **Fresh eyes.** Reviewers never wrote the code they review, and can come from a different model
+  family than the builders.
 - **Done means proven.** Every slice ends on a check that can fail, and the leader reports the proof.
 
 ## Install
@@ -69,7 +71,8 @@ diff"*.
 ## Meet the crew
 
 Same body, same claws. Each crab differs only in its focus: a shade of green, one piece of niche gear,
-and the place it works.
+and the place it works. They idle on the page: a bob, a blink, sparks on the glowing gear (still for
+anyone who asks their system for reduced motion). The model under each card is its default engine.
 
 <table>
 <tr>
@@ -98,6 +101,43 @@ and the place it works.
 </tr>
 </table>
 
+## Engines: run any crab on any model
+
+Every crab runs on an **engine**, written `<harness>:<model>`:
+
+| Harness | Example | How it runs |
+|---|---|---|
+| `claude` | `claude:opus`, `claude:sonnet`, `claude:haiku` | a Claude Code subagent on that model |
+| `agy` | `agy:gemini-4-hydrogen-xhigh`, `agy:claude-sonnet-5-5-high` | the Antigravity CLI (Gemini and more) |
+| `codex` | `codex:<model>` | `codex exec` (not tried yet) |
+| `gemini` | `gemini:<model>` | the Gemini CLI (not tried yet) |
+
+Pick a preset, then override any crab, in `~/.claude/mokus.json` (every project) or
+`.claude/mokus.json` (this project, which wins):
+
+```json
+{
+  "preset": "mixed",
+  "engines": {
+    "zapper": "agy:gemini-4-neon-xhigh",
+    "glaze": "claude:opus"
+  }
+}
+```
+
+| Preset | Lineup |
+|---|---|
+| `claude` (default) | each crab's own model: Opus plans, Sonnet builds, Haiku scouts and writes |
+| `mixed` | Opus plans, Sonnet builds, Gemini (via agy) scouts and reviews: two model families check each other |
+| `gemini` | every crab on Gemini through agy; Mokus stays on your session |
+| `budget` | Haiku crew with a Sonnet planner and reviewer |
+
+`/roster` shows the lineup in effect. Crabs on an outside CLI work in a **throwaway clone** of your
+repo with your uncommitted changes laid on top and no remote: they can read, run tests and edit
+there, and the harness hands back their answer plus a diff that Mokus reads and applies. Your real
+tree only changes through Mokus. (Set `"unattended": true` to let outside crabs work in the repo
+directly.)
+
 ## How Mokus runs a job
 
 ```mermaid
@@ -120,13 +160,14 @@ flowchart TD
 |---|---|---|
 | Skill | `/mokus <task>` | The leader: sizes the job, dispatches crabs, gates on review, reports proof |
 | Skill | `/grind <task>` | Acceptance checks, then fix / rerun everything / review, up to 5 rounds |
-| Skill | `/roster` | Prints the crew table |
+| Skill | `/roster` | Prints the crew and the engine each crab runs on |
+| Script | `skills/mokus/crew.py` | Resolves engines (`table`, `engine <crab>`) and runs a crab on agy, codex or gemini (`run <crab>`) |
 | Subagents | `mokus:periscope` … `mokus:quill` | The ten crabs above, callable on their own |
 
 ```text
 mokus/
 ├── .claude-plugin/      plugin.json, marketplace.json
-├── skills/              mokus/, grind/, roster/
+├── skills/              mokus/ (+ crew.py engine harness), grind/, roster/
 ├── agents/              ten crabs, one .md each
 ├── assets/              banner.svg, crabs/*.svg
 └── art/make_crabs.py    redraws every sprite
@@ -134,11 +175,12 @@ mokus/
 
 ## Make it yours
 
-- **Models:** change `model:` in an agent's frontmatter (`opus`, `sonnet`, `haiku`, or `inherit`).
+- **Models:** pick engines in `mokus.json` (above), or change a crab's default `model:` in its
+  frontmatter.
 - **A new crab:** add `agents/<name>.md` with `name`, `description`, `tools`, `model`, then a row in
   `skills/mokus/SKILL.md` so Mokus knows when to call it.
-- **The art:** every sprite is generated. Edit `CREW` in `art/make_crabs.py` (hue, gear, mutations,
-  backdrop) and run:
+- **The art:** every sprite is generated, low-res and lit from the top left. Edit `CREW` in
+  `art/make_crabs.py` (hue, gear, mutations, backdrop) and run:
 
 ```bash
 python3 art/make_crabs.py
@@ -148,6 +190,7 @@ python3 art/make_crabs.py
 
 - Builders edit only the files their slice owns; two crabs never share a file.
 - Reviewers are read-only and report a failure scenario for every finding, or drop it.
+- Crabs on outside CLIs work in a throwaway clone; Mokus reviews and applies their diffs.
 - Nobody commits, pushes or merges unless you ask. The work stays in your working tree.
 
 ## Credits
