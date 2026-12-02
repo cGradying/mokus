@@ -3,7 +3,7 @@
     python art/make_crabs.py          # writes assets/crabs/*.svg and assets/banner.svg
     python art/make_crabs.py --png    # also writes PNG previews to art/preview/
 
-Every crab shares one 18x5 blocky body. Crabs differ only in their focus: a shade of green, one
+Every crab shares one 18x9 blocky body. Crabs differ only in their focus: a shade of green, one
 piece of niche gear, and a backdrop of the place they work. Edit CREW to change a crab.
 """
 import colorsys
@@ -12,14 +12,18 @@ import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CW, CH = 30, 16        # card size, in pixels
-OX, OY = 6, 9          # where the body's top-left sits on the card
+OX, OY = 6, 5          # where the body's top-left sits on the card
 
 # X body, L lit top, D shade, S deep shade, E eye. Light comes from the top left. Same body for every crab.
 BODY = [
     "...XLLLLLLLLLLD...",
+    "...XXXXXXXXXXXD...",
+    "...XXEXXXXXXEXD...",
     "...XXEXXXXXXEXD...",
     ".LXXXXXXXXXXXXXDD.",
+    "...XXXXXXXXXXXD...",
     "...DDDDDDDDDDDS...",
+    "....S.S....S.S....",
     "....S.S....S.S....",
 ]
 
@@ -163,67 +167,67 @@ CREW = [
      "focus": "Sizes the job, calls the crew, holds the line on done.",
      "gear": "crown, third eye and scepter", "niche": "the throne room",
      "scene": scene_throne, "accent": "#b8860b",
-     "patches": [(10, 6, ["y..yy..y", "yyyyyyyy", "yryyyyry"]),
-                 (14, 10, ["vv"]),
-                 (22, 3, [".y.", "yey", ".y.", ".u.", ".u.", ".u.", ".u.", ".u.", ".u."])]},
+     "patches": [(10, 2, ["y..yy..y", "yyyyyyyy", "yryyyyry"]),
+                 (14, 6, ["vv"]),
+                 (22, 1, [".y.", "yey", ".y.", ".u.", ".u.", ".u.", ".u.", ".u.", ".u."])]},
     {"id": "periscope", "name": "Periscope", "hue": "#6ee7b7", "model": "haiku", "role": "Scout",
      "focus": "Finds where the code lives and maps it.",
      "gear": "periscope", "niche": "a tide pool", "mutate": ["drool"],
      "scene": scene_tidepool, "accent": "#7df9ff",
-     "patches": [(14, 2, ["tttc", "t...", "t...", "t...", "t...", "t...", "t..."])]},
+     "patches": [(14, 0, ["tttc", "t...", "t...", "t...", "t..."])]},
     {"id": "plotter", "name": "Plotter", "hue": "#00a86b", "model": "opus", "role": "Planner",
      "focus": "Cuts work into slices with owners and done-checks.",
      "gear": "battle map", "niche": "the war table",
      "scene": scene_map, "accent": "#ff4d6d",
-     "patches": [(22, 5, ["uwwwu", "uwrwu", "uwwkw", "ukwwu", "uwwwu", ".u.u."])]},
+     "patches": [(22, 3, ["uwwwu", "uwrwu", "uwwkw", "ukwwu", "uwwwu", ".u.u."])]},
     {"id": "clamp", "name": "Clamp", "hue": "#84cc16", "model": "sonnet", "role": "Builder",
      "focus": "Bolts one slice in place and runs its check.",
      "gear": "hard hat and wrench", "niche": "the workshop", "mutate": ["drool"],
      "scene": scene_bricks, "accent": "#f5c542",
-     "patches": [(11, 7, [".yyyyyy.", "yyyyyyyyyy"]),
-                 (22, 5, ["s.s", "sss", ".t.", ".t.", ".t.", ".t."])]},
+     "patches": [(11, 3, [".yyyyyy.", "yyyyyyyyyy"]),
+                 (22, 3, ["s.s", "sss", ".t.", ".t.", ".t.", ".t."])]},
     {"id": "zapper", "name": "Zapper", "hue": "#b5e61d", "model": "sonnet", "role": "Debugger",
      "focus": "Reproduces the bug, zaps the root cause, proves it.",
      "gear": "bug blaster", "niche": "the circuit board", "mutate": ["spikes", "glow-eyes"],
      "scene": scene_circuit, "accent": "#ff4d6d",
-     "patches": [(22, 10, ["ttttsc.c", "t....c..", "......c."])]},
+     "patches": [(22, 8, ["ttttsc.c", "t....c..", "......c."])]},
     {"id": "prodder", "name": "Prodder", "hue": "#14b8a6", "model": "sonnet", "role": "Tester",
      "focus": "Writes the failing test first, then prods the edges.",
      "gear": "trident", "niche": "the test range", "mutate": ["drool"],
      "scene": scene_checks, "accent": "#4ade80",
-     "patches": [(21, 2, ["s.s.s", "sssss", "..o..", "..o..", "..o..", "..o..", "..o..", "..o..", "..o.."])]},
+     "patches": [(21, 0, ["s.s.s", "sssss", "..o..", "..o..", "..o..", "..o..", "..o..", "..o..", "..o.."])]},
     {"id": "pincer", "name": "Pincer", "hue": "#8a9a2b", "model": "sonnet", "role": "Reviewer",
      "focus": "Reads every hunk and cuts the bugs out of a diff.",
      "gear": "twin blades", "niche": "the diff pit", "mutate": ["spikes"],
      "scene": scene_diff, "accent": "#4ade80",
-     "patches": [(2, 6, ["s....", ".s...", "..s..", "...s.", "....u"]),
-                 (23, 6, ["....s", "...s.", "..s..", ".s...", "u...."])]},
+     "patches": [(2, 4, ["s....", ".s...", "..s..", "...s.", "....u"]),
+                 (23, 4, ["....s", "...s.", "..s..", ".s...", "u...."])]},
     {"id": "bulwark", "name": "Bulwark", "hue": "#228b3c", "model": "sonnet", "role": "Security",
      "focus": "Guards every trust boundary the change crosses.",
      "gear": "tower shield", "niche": "the castle wall", "mutate": ["spikes"],
      "scene": scene_wall, "accent": "#f5c542",
-     "patches": [(21, 8, ["sssss", "syrys", "syyys", "syyys", ".sys.", "..s.."])]},
+     "patches": [(21, 6, ["sssss", "syrys", "syyys", "syyys", ".sys.", "..s.."])]},
     {"id": "glaze", "name": "Glaze", "hue": "#3ddc84", "model": "sonnet", "role": "Designer",
      "focus": "Paints UI in the project's own design system.",
      "gear": "beret and brush", "niche": "the paint studio",
      "scene": scene_splats, "accent": "#3ddc84",
-     "patches": [(10, 7, ["...rr...", "rrrrrrrr"]),
-                 (23, 4, ["v", "v", "s", "o", "o", "o", "o"])]},
+     "patches": [(10, 3, ["...rr...", "rrrrrrrr"]),
+                 (23, 2, ["v", "v", "s", "o", "o", "o", "o"])]},
     {"id": "snip", "name": "Snip", "hue": "#5ef000", "model": "sonnet", "role": "Simplifier",
      "focus": "Cuts dead code while the tests stay green.",
      "gear": "shears", "niche": "the cutting floor", "mutate": ["spikes"],
      "scene": scene_trimmings, "accent": "#ff4d6d",
-     "patches": [(22, 6, ["s...s", ".s.s.", "..s..", ".r.r.", "r...r"])]},
+     "patches": [(22, 4, ["s...s", ".s.s.", "..s..", ".r.r.", "r...r"])]},
     {"id": "quill", "name": "Quill", "hue": "#9caf88", "model": "haiku", "role": "Scribe",
      "focus": "Writes the docs, changelog and PR words.",
      "gear": "quill", "niche": "the scriptorium",
      "scene": scene_paper, "accent": "#ff4d6d",
-     "patches": [(22, 5, ["..w", ".ww", ".wt", "wt.", "t..", "k.."])]},
+     "patches": [(22, 3, ["..w", ".ww", ".wt", "wt.", "t..", "k.."])]},
 ]
 
 
 SPARK = {GEAR["c"], GEAR["e"]}
-EYES = [(OX + 5, OY + 1), (OX + 12, OY + 1)]
+EYES = [(OX + 5, OY + 2), (OX + 12, OY + 2), (OX + 5, OY + 3), (OX + 12, OY + 3)]
 STYLE = ("<style>.bob{animation:bob 1.8s steps(1) infinite}"
          "@keyframes bob{0%,50%{transform:translateY(0)}50.01%,100%{transform:translateY(-1px)}}"
          ".lid{opacity:0;animation:blink 5s steps(1) infinite}"
@@ -248,18 +252,18 @@ def layers(crab, scene=True):
             back[(x, 14)] = tone(base, 0.27)
             back[(x, 15)] = tone(base, 0.19)
     for x in range(OX + 2, OX + 16):                              # contact shadow
-        back[(x, OY + 5)] = tone(base, 0.11) if scene else "#00000066"
+        back[(x, OY + 9)] = tone(base, 0.11) if scene else "#00000066"
     put(px, OX, OY, BODY, pal)
     seed = sum(map(ord, crab["id"]))
     for i in range(2):                                            # mutant glow spots
-        px[(OX + 4 + (seed * (i + 3)) % 10, OY + (i % 2) * 2)] = shade(base, +0.25)
+        px[(OX + 4 + (seed * (i + 3)) % 10, OY + (1, 5)[i % 2])] = shade(base, +0.25)
     for m in crab.get("mutate", []):
         if m == "spikes":
             for x in (10, 13, 16, 19):
                 px[(x, OY - 1)] = pal["D"]
         if m == "drool":
-            px[(15, OY + 4)] = GEAR["e"]
-            px[(15, OY + 5)] = GEAR["e"]
+            px[(15, OY + 7)] = GEAR["e"]
+            px[(15, OY + 8)] = GEAR["e"]
         if m == "glow-eyes":
             for e in EYES:
                 px[e] = GEAR["c"]
@@ -349,7 +353,7 @@ def banner_svg():
         (["quill", "snip"], 5, 110, 150, 58, True),
         (["clamp", "zapper", "prodder"], 6, 18, 150, 0, False),
         (["glaze", "bulwark", "pincer"], 6, 18, 150, 0, True),
-        (["mokus"], 12, 640 - CW * 6, 0, -12, False),
+        (["mokus"], 11, 640 - CW * 11 // 2, 0, 0, False),
     ]
     n = 0
     for ids, s, x0, step, lift, right in tiers:
@@ -358,7 +362,7 @@ def banner_svg():
             if right:
                 x = bw - x - CW * s
             lay = layers(c[cid], scene=False)
-            p.append(f'<g transform="translate({x} {ground - (OY + 5) * s - lift}) scale({s})">'
+            p.append(f'<g transform="translate({x} {ground - (OY + 9) * s - lift}) scale({s})">'
                      f'{rects(lay["back"])}{animated(lay, -0.29 * n)}</g>')
             n += 1
     p.append('</svg>\n')
