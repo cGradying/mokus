@@ -1,0 +1,10 @@
+{
+  "name": "mokus",
+  "version": "1.0.0",
+  "description": "Mokus and the mutant crab crew: a leader skill, a keep-going loop, and ten green specialist subagents (scout, planner, builder, debugger, tester, reviewer, security, designer, simplifier, scribe).",
+  "author": { "name": "cGradying" },
+  "homepage": "https://github.com/cGradying/mokus",
+  "repository": "https://github.com/cGradying/mokus",
+  "license": "MIT",
+  "keywords": ["agents", "subagents", "orchestration", "team", "code-review", "tdd", "crabs"]
+}

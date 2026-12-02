@@ -1,0 +1,15 @@
+{
+  "name": "mokus",
+  "owner": { "name": "cGradying" },
+  "description": "Mokus and the mutant crab crew for Claude Code.",
+  "plugins": [
+    {
+      "name": "mokus",
+      "source": "./",
+      "description": "A leader skill, a keep-going loop, and ten green specialist subagents.",
+      "version": "1.0.0",
+      "category": "productivity",
+      "tags": ["agents", "orchestration", "team"]
+    }
+  ]
+}
