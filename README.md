@@ -101,7 +101,7 @@ and the place it works.
 ## How Mokus runs a job
 
 ```mermaid
-flowchart LR
+flowchart TD
     T([your task]) --> S{size it}
     S -- one file --> D[do it / one crab]
     S -- unknown code --> P1[Periscope maps]
